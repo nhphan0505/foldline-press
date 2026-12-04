@@ -10,126 +10,125 @@
 <body>
   <main class="desk-shell">
     <section class="broadsheet-frame" aria-label="FOLDLINE Broadsheet Press Desk">
-      <!-- Row 1: Masthead & Edition Telemetry -->
+      <!-- Minimal Top Masthead Bar -->
       <header class="masthead-bar">
         <div class="brand-lockup">
           <h1 class="brand-title">FOLDLINE</h1>
-          <span class="brand-sub">Broadsheet Paper-Folding Word Game</span>
         </div>
 
         <div class="telemetry-group" aria-live="polite">
-          <span id="edition-stat" class="stat-pill">EDITION 1/10</span>
+          <span class="strip-progress-pill">
+            <span id="edition-stat">STRIP 1 OF 10</span>
+            <span id="edition-dots" class="strip-dots" aria-hidden="true">◉○○○○○○○○○</span>
+          </span>
           <span id="score-stat" class="stat-pill stat-score">SCORE 0</span>
           <span id="streak-stat" class="stat-pill stat-streak">STREAK ×1</span>
         </div>
 
         <div class="masthead-actions">
-          <button id="almanac-btn" class="press-btn" type="button">[TAB] LEXICON</button>
-          <button id="mute-btn" class="press-btn" type="button">[M] SOUND ON</button>
+          <button id="guide-btn" class="press-btn" type="button">HOW TO PLAY</button>
+          <button id="almanac-btn" class="press-btn" type="button">LEXICON</button>
+          <button id="mute-btn" class="press-btn btn-subtle" type="button" title="Toggle Sound">[M] ♪</button>
           <button id="restart-btn" class="press-btn" type="button">[R] RESTART</button>
         </div>
       </header>
 
-      <!-- Row 2: Always-visible One-Rule Banner -->
-      <div class="rule-banner">
-        <span id="rule-text" class="rule-text">ONE RULE: PICK 2 CREASES TO FOLD THE STRIP · TOP WORD SCORES · TUCK A REAL WORD UNDER FOR TWIN-SEAM ×3</span>
-        <span id="edition-tag" class="edition-tag">MORNING EDITION #1</span>
-      </div>
-
-      <!-- Screen A: Interactive Paper-Folding Desk -->
+      <!-- Screen A: Calm, Spacious 2-Zone Play Screen -->
       <section id="desk-workspace" class="desk-workspace">
-        <div class="stage-wrap">
-          <canvas id="fold-stage-canvas" width="1232" height="344" aria-label="Interactive Broadsheet Strip"></canvas>
-        </div>
+        <!-- Left/Center ~74%: Giant Hero Paper Stage + Single Clean Feedback Line + Clean Control Bar -->
+        <div class="hero-stage-col">
+          <div class="stage-wrap">
+            <canvas id="fold-stage-canvas" width="908" height="532" aria-label="Interactive Broadsheet Paper Strip"></canvas>
+          </div>
 
-        <div class="rubric-grid">
-          <!-- Left Card: Live Feedback & Actions -->
-          <article id="feedback-card" class="rubric-card tone-neutral">
-            <div>
-              <div id="feedback-kicker" class="card-kicker">LIVE FOLD FEEDBACK</div>
-              <div id="feedback-headline" class="feedback-headline">SELECT 2 CREASES TO PINCH A WORD</div>
+          <div id="feedback-card" class="feedback-banner tone-neutral" aria-live="polite">
+            <div id="feedback-headline" class="feedback-headline">Pick two creases to fold middle letters underneath</div>
+            <div id="feedback-detail" class="feedback-subline"></div>
+          </div>
+
+          <div class="stage-controls-bar">
+            <div class="stage-btns">
+              <button id="primary-action-btn" class="press-btn btn-muted btn-lg" type="button" disabled>[ENTER] PICK 2 CREASES</button>
+              <button id="unfold-btn" class="press-btn btn-lg" type="button" disabled>[BACKSPACE] UNFOLD</button>
+              <button id="hint-btn" class="press-btn btn-lg" type="button">[H] HINT</button>
             </div>
-            <div id="feedback-detail" class="feedback-detail"></div>
-            <div class="card-action-row">
-              <button id="primary-action-btn" class="press-btn btn-muted" type="button" disabled>[ENTER] PICK 2 CREASES</button>
-              <button id="unfold-btn" class="press-btn" type="button" disabled>[BACKSPACE] UNFOLD</button>
-              <button id="hint-btn" class="press-btn" type="button">[H] SEAM HINT</button>
+            <div class="stage-key-legend">
+              <span><strong>Click/Drag</strong> creases</span>
+              <span>·</span>
+              <span><strong>1–9</strong> pick</span>
+              <span>·</span>
+              <span><strong>Enter</strong> stamp</span>
+              <span>·</span>
+              <span><strong>R</strong> restart</span>
             </div>
-          </article>
-
-          <!-- Right Card: Transparent Score Arithmetic & 10-Strip Ledger -->
-          <article class="rubric-card">
-            <div id="formula-kicker" class="card-kicker">SCORING FORMULA (TRANSPARENT PRESS MATH)</div>
-            <div id="formula-equation" class="formula-equation">POINTS = TOP LETTER SUM × TWIN-SEAM (×3) × STREAK</div>
-            <div id="formula-chips" class="formula-chips"></div>
-            <div id="edition-ledger-row" class="edition-ledger-row" aria-label="10-Strip Edition Progress"></div>
-          </article>
-        </div>
-      </section>
-
-      <!-- Screen B: Pressman's Lexicon & Twin-Seam Almanac -->
-      <section id="almanac-screen" class="overlay-screen" hidden>
-        <div class="almanac-header">
-          <h2 class="almanac-title">PRESSMAN'S LEXICON &amp; SEAM ALMANAC</h2>
-          <span id="almanac-stats-pill" class="almanac-stats-pill">VERIFIED STRIPS · CURATED ENGLISH WORDS</span>
-          <button id="almanac-close-btn" class="press-btn btn-vermilion" type="button">[TAB] RETURN TO DESK</button>
-        </div>
-
-        <div class="almanac-search-bar">
-          <input id="almanac-search-input" class="almanac-search-input" type="text" maxlength="10" placeholder="TEST ANY WORD..." aria-label="Test any word in curated lexicon" />
-          <div id="almanac-search-status" class="almanac-search-status"></div>
-        </div>
-
-        <div id="almanac-grid" class="almanac-grid"></div>
-        <div id="almanac-weight-key" class="almanac-weight-bar"></div>
-      </section>
-
-      <!-- Screen C: End-of-Edition Summary Press Sheet -->
-      <section id="summary-screen" class="overlay-screen" hidden>
-        <div class="summary-hero">
-          <div>
-            <h2 id="summary-title" class="summary-title">MORNING EDITION #1 — EDITION COMPLETE</h2>
-            <span id="summary-grade-badge" class="summary-grade-badge">MASTER BOOKBINDER</span>
-          </div>
-          <div class="summary-score-box">
-            <div class="summary-score-label">FINAL SCORE</div>
-            <div id="summary-final-score" class="summary-score-value">0</div>
           </div>
         </div>
 
-        <div class="summary-columns">
-          <div id="summary-col-left" class="summary-col"></div>
-          <div id="summary-col-right" class="summary-col"></div>
+        <!-- Right ~26%: Calm Plain-English Sidebar (THE TWIST + WORDS ON THIS STRIP) -->
+        <aside class="calm-sidebar" aria-label="Game Rules and Word Shelf">
+          <div class="sidebar-section">
+            <h2 class="sidebar-heading">THE TWIST · PAYOFF TIERS</h2>
+            <ol id="twist-list" class="twist-list"></ol>
+          </div>
+
+          <hr class="sidebar-divider" />
+
+          <div class="sidebar-section shelf-section">
+            <h2 class="sidebar-heading">WORDS ON THIS STRIP</h2>
+            <div id="word-shelf-list" class="word-shelf-list"></div>
+            <div id="word-shelf-footer" class="word-shelf-footer"></div>
+          </div>
+
+          <div id="seals-slip-box" class="seals-slip-box"></div>
+
+          <div class="sidebar-bottom">
+            <button id="mode-toggle-btn" class="mode-link-btn" type="button">Morning 10-Strip · Switch to Daily</button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Screen B: Big Visual Guide & Lexicon Proof (48px tiles for effortless thumbnail clarity) -->
+      <section id="almanac-screen" class="overlay-screen guide-screen" hidden>
+        <div class="guide-header">
+          <div class="guide-title-group">
+            <h2 class="guide-title">ONE FOLD · TWO WORDS</h2>
+            <span id="almanac-stats-pill" class="guide-stats-pill">6,159 WORDS · 136 STRIPS</span>
+          </div>
+          <button id="almanac-close-btn" class="press-btn btn-vermilion btn-lg" type="button">[TAB] BACK TO PLAY</button>
         </div>
 
-        <div id="summary-kpi-row" class="summary-kpi-row"></div>
+        <div id="almanac-grid" class="guide-rows-stack"></div>
 
-        <div class="summary-footer">
-          <div class="high-scores-panel">
-            <span class="hs-title">HIGH SCORES:</span>
-            <div id="summary-high-scores" class="hs-list"></div>
-          </div>
-          <button id="summary-restart-btn" class="press-btn btn-vermilion summary-cta-btn" type="button">PRESS R — NEW EDITION</button>
+        <div class="guide-search-bar">
+          <input id="almanac-search-input" class="guide-search-input" type="text" maxlength="10" placeholder="TEST ANY WORD..." aria-label="Test any word in dictionary" />
+          <div id="almanac-search-status" class="guide-search-status"></div>
         </div>
       </section>
 
-      <!-- Row 5: Always-visible Controls Legend Strip -->
-      <footer class="controls-strip">
-        <div class="controls-keys">
-          <span><kbd>[CLICK / DRAG]</kbd> CREASES</span>
-          <span>·</span>
-          <span><kbd>[1–9 / ← →]</kbd> PICK CREASE</span>
-          <span>·</span>
-          <span><kbd>[ENTER]</kbd> STAMP FOLD</span>
-          <span>·</span>
-          <span><kbd>[BACKSPACE]</kbd> UNFOLD</span>
-          <span>·</span>
-          <span><kbd>[TAB]</kbd> LEXICON</span>
-          <span>·</span>
-          <span><kbd>[R]</kbd> INSTANT RESTART</span>
+      <!-- Screen C: Bold End-of-Run Victory Card -->
+      <section id="summary-screen" class="overlay-screen victory-screen" hidden>
+        <div class="victory-hero">
+          <div class="victory-kicker-row">
+            <span id="summary-title" class="victory-kicker">VOL. 1 COMPLETE · 10/10 STRIPS · 10 BONUS TUCKS ★</span>
+            <span id="summary-grade-badge" class="victory-grade-pill">MASTER BOOKBINDER</span>
+          </div>
+          <div id="summary-final-score" class="victory-giant-score">5,238 PTS</div>
+          <div id="summary-run-trail" class="victory-run-trail"></div>
         </div>
-        <button id="mode-toggle-btn" class="press-btn mode-toggle-btn" type="button">MODE: MORNING 10-STRIP</button>
-      </footer>
+
+        <div id="summary-kpi-row" class="victory-stats-grid"></div>
+
+        <div class="victory-bottom-row">
+          <div class="victory-hs-card">
+            <div class="vhs-heading">EDITION BOOK · TOP SCORES</div>
+            <div id="summary-high-scores" class="vhs-list"></div>
+          </div>
+          <div class="victory-cta-panel">
+            <div id="victory-corpus-stats" class="vcta-corpus">12 VOLUMES · 136 STRIPS · 6,026 WORDS</div>
+            <button id="summary-restart-btn" class="press-btn btn-vermilion victory-cta-btn" type="button">PLAY NEXT VOLUME [R]</button>
+          </div>
+        </div>
+      </section>
     </section>
   </main>
 

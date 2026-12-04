@@ -38,27 +38,32 @@ export function paintWoodblockTile(ctx, options) {
 
   // Tile face fill
   if (tone === 'tuck_pending') {
-    ctx.fillStyle = '#F7E7C6';
+    ctx.fillStyle = '#FAE1AE';
+  } else if (tone === 'invalid_top') {
+    ctx.fillStyle = '#FCEAE7';
   } else if (tone === 'joined_top') {
-    ctx.fillStyle = PRESS_PALETTE.paperBright;
+    ctx.fillStyle = '#E4F4EB';
   } else if (tone === 'tucked_pleat') {
-    ctx.fillStyle = '#F3E5CA';
+    ctx.fillStyle = '#FDE9BE';
   } else {
     ctx.fillStyle = PRESS_PALETTE.paperBright;
   }
-  roundRectPath(ctx, x, y, w, h, 7);
+  roundRectPath(ctx, x, y, w, h, 8);
   ctx.fill();
 
   // Outer carved border
   if (tone === 'tuck_pending') {
-    ctx.strokeStyle = PRESS_PALETTE.brass;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = PRESS_PALETTE.vermilion;
+    ctx.lineWidth = 2.8;
+  } else if (tone === 'invalid_top') {
+    ctx.strokeStyle = '#B3483A';
+    ctx.lineWidth = 2.6;
   } else if (tone === 'joined_top') {
-    ctx.strokeStyle = PRESS_PALETTE.walnutMid;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = PRESS_PALETTE.emerald;
+    ctx.lineWidth = 3;
   } else if (tone === 'tucked_pleat') {
-    ctx.strokeStyle = PRESS_PALETTE.emeraldDark;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = PRESS_PALETTE.vermilion;
+    ctx.lineWidth = 2.6;
   } else {
     ctx.strokeStyle = PRESS_PALETTE.walnutMid;
     ctx.lineWidth = 2.2;

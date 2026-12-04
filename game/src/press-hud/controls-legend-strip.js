@@ -1,12 +1,11 @@
-// Renders the bottom visible controls legend strip and focused Morning / Daily mode toggle.
+// Updates the mode switcher pill inside the calm right sidebar.
 
 import { EDITION_MODES } from '../core/edition-modes.js';
 
 export function renderControlsLegendStrip(els, state) {
-  if (els.modeToggleBtn) {
-    const isDaily = state.mode === EDITION_MODES.DAILY;
-    els.modeToggleBtn.textContent = isDaily
-      ? 'MODE: DAILY SEED (SWITCH TO MORNING)'
-      : 'MODE: MORNING 10-STRIP (SWITCH TO DAILY)';
-  }
+  if (!els.modeToggleBtn) return;
+  els.modeToggleBtn.textContent =
+    state.mode === EDITION_MODES.MORNING
+      ? 'Morning 10-Strip · Switch to Daily'
+      : 'Daily Seed · Switch to Morning';
 }

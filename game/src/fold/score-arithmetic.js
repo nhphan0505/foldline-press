@@ -1,10 +1,6 @@
-// Transparent Rubric-on-Glass score arithmetic for standard folds and Twin-Seam x3 stamps.
+// Score arithmetic for FOLDLINE's 3 fold tiers: ×1 Outer Word, ×3 Twin-Fold (3-let tuck), ×4 Grand Tuck (4+ let tuck).
 
-import {
-  MAX_STREAK_TIER,
-  STANDARD_SEAM_MULTIPLIER,
-  TWIN_SEAM_MULTIPLIER,
-} from '../core/press-constants.js';
+import { MAX_STREAK_TIER, STANDARD_SEAM_MULTIPLIER } from '../core/press-constants.js';
 import { formatWordWeightBreakdown, sumWordWeight } from '../dictionary/letter-press-weights.js';
 
 export function resolveStreakTier(streakCount) {
@@ -12,10 +8,21 @@ export function resolveStreakTier(streakCount) {
   return Math.min(MAX_STREAK_TIER, streakCount);
 }
 
+export function resolveFoldTier(verdict) {
+  if (!verdict?.isTwinSeam) {
+    return { mult: STANDARD_SEAM_MULTIPLIER, label: 'OUTER FOLD' };
+  }
+  if ((verdict.tuckedWord?.length || 0) >= 4) {
+    return { mult: 4, label: 'GRAND TUCK' };
+  }
+  return { mult: 3, label: 'TWIN-FOLD' };
+}
+
 export function computeStampScore(verdict, currentTwinStreak) {
   const topBase = sumWordWeight(verdict.topWord);
   const isTwinSeam = Boolean(verdict.isTwinSeam);
-  const seamMultiplier = isTwinSeam ? TWIN_SEAM_MULTIPLIER : STANDARD_SEAM_MULTIPLIER;
+  const tier = resolveFoldTier(verdict);
+  const seamMultiplier = tier.mult;
 
   const nextStreakCount = isTwinSeam ? currentTwinStreak + 1 : 0;
   const streakTier = isTwinSeam ? resolveStreakTier(nextStreakCount) : 1;
@@ -23,8 +30,8 @@ export function computeStampScore(verdict, currentTwinStreak) {
   const points = Math.round(topBase * seamMultiplier * streakMultiplier);
 
   const formulaText = isTwinSeam
-    ? `STAMP +${points} = ${verdict.topWord} (${topBase}) × TWIN-SEAM "${verdict.tuckedWord}" (×${seamMultiplier}) × STREAK ${streakTier} (×${streakMultiplier.toFixed(1)})`
-    : `STAMP +${points} = ${verdict.topWord} (${topBase}) × STANDARD FOLD (×1) × BASE (×1.0)`;
+    ? `+${points} = ${verdict.topWord} (${topBase}) × ${seamMultiplier} ${tier.label} × ${streakTier} STREAK`
+    : `+${points} = ${verdict.topWord} (${topBase}) × 1 OUTER FOLD`;
 
   return {
     topWord: verdict.topWord,
@@ -32,6 +39,7 @@ export function computeStampScore(verdict, currentTwinStreak) {
     topBase,
     topWeightDetail: formatWordWeightBreakdown(verdict.topWord),
     isTwinSeam,
+    foldTierLabel: tier.label,
     seamMultiplier,
     nextStreakCount,
     streakTier,

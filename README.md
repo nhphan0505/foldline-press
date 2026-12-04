@@ -7,17 +7,19 @@
 Each round lays a crisp **7-to-10-letter English broadsheet paper strip** across the cutting mat with numbered vertical **fold creases** between every letter.
 
 - **Pick any two creases** to fold the middle letters downward into a **2.5D V-pleat**, pinching the outer left and right wings flush together on top.
-- **Standard Stamp (`×1`):** Whenever the joined outer letters form a real `3+` letter English word, you can stamp the fold for the sum of its woodblock letter weights.
-- **Twin-Seam Stamp (`×3` + Streak Multiplier):** Whenever the **tucked-underneath pleat ALSO forms a real `3+` letter English word** (for example, folding `[PET]` beneath `C·A·R | P·E·T | E·D` stamps **`CARED`** on top and **`PET`** in the tucked seam; `B·A·R | G·A·I·N | S` stamps **`BARS` + `GAIN`**; `F·O·R | A·G·E | D` stamps **`FORD` + `AGE`**), you trigger a **Twin-Seam ×3 Bonus** and grow your Press Streak up to `×3.0`!
+- **Outer Fold (`×1`):** Whenever the joined outer letters spell a real `3+` letter English word, stamp the fold for the sum of its woodblock letter weights.
+- **Twin-Fold (`×3`):** Tuck a real **3-letter** English word underneath (`C·A·R | P·E·T | E·D` → **`CARED` + `PET`**) for a `×3` bonus and streak growth!
+- **Grand Tuck (`×4`):** Tuck a real **4+ letter** English word underneath (`B·A·R | G·A·I·N | S` → **`BARS` + `GAIN`**, `C·H·E·C·K | M·A·T·E | S` → **`CHECKS` + `MATE`**) for a `×4` bonus!
 
-## Scoring Formula
+## Scoring & Campaign
 
 ```text
-STAMP POINTS = TOP WORD LETTER SUM × SEAM BONUS (×1 or ×3) × STREAK TIER (×1.0, ×2.0, ×3.0)
+STAMP POINTS = TOP WORD LETTER SUM × FOLD TIER (×1, ×3, or ×4) × STREAK TIER (×1, ×2, or ×3)
 ```
 
 - **Woodblock Letter Weights:** `A E I O U = 8` · `D L N S T = 10` · `B C F G H M P R = 12` · `K V W Y = 16` · `J Q X Z = 20`
-- **Curated Lexicon & Verified Strips:** Ships an embedded lexicon of **6,159 curated everyday English words** and **136 pre-verified Twin-Seam strips** across a focused **10-Strip Morning Edition** and **Daily Seed** toggle.
+- **Wax Press Seals:** Each 10-strip volume gives `3` Wax Seals (`●●●`); testing a non-word costs `1` seal and explains how to adjust your crease.
+- **12 Named Volumes & Daily Seed:** Ships an embedded lexicon of **5,618 curated everyday English words** and **136 pre-verified strips** across **12 Broadsheet Volumes** plus a **Daily Seed** toggle.
 
 ## Controls
 

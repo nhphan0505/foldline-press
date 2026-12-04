@@ -4,10 +4,12 @@ import {
   advanceToNextStrip,
   commitCurrentFoldStamp,
   createInitialGameState,
+  getCurrentStripEntry,
   setCreasePairDirect,
 } from '../core/edition-state.js';
 import { EDITION_MODES } from '../core/edition-modes.js';
 import { STAGE_LOGICAL_WIDTH } from '../core/press-constants.js';
+import { buildSeamHint } from '../fold/seam-hint-advisor.js';
 import { snapAnimatorForShot } from '../fold/pleat-spring-animator.js';
 import { seedDeterministicShotMotes } from '../rendering/ink-mote-particles.js';
 
@@ -26,6 +28,11 @@ const MORNING_EDITION_PLAYS = [
 
 function replayRounds(state, completedRounds) {
   for (let i = 0; i < completedRounds; i++) {
+    if (i === 6) {
+      // Authentic slip test on Strip 7 (CARPETED): creases [4,7] -> "CARPD" rejected, costs 1 wax seal
+      setCreasePairDirect(state, 4, 7);
+      commitCurrentFoldStamp(state);
+    }
     const [l, r] = MORNING_EDITION_PLAYS[i];
     setCreasePairDirect(state, l, r);
     commitCurrentFoldStamp(state);
@@ -45,7 +52,7 @@ export function buildDeterministicShotState(shotKey, anim, particles) {
   if (key === '1' || key === 'cover' || key === 'twin-seam') {
     replayRounds(state, 7);
     snapAnimatorForShot(anim, 1, 0);
-    seedDeterministicShotMotes(particles, STAGE_LOGICAL_WIDTH / 2, 108);
+    seedDeterministicShotMotes(particles, STAGE_LOGICAL_WIDTH / 2, 236);
     return state;
   }
 
@@ -56,14 +63,16 @@ export function buildDeterministicShotState(shotKey, anim, particles) {
     state.secondCrease = null;
     state.hoveredCrease = 7;
     state.keyboardCursor = 7;
+    state.hintReveal = buildSeamHint(getCurrentStripEntry(state), 0);
     snapAnimatorForShot(anim, 0.45, 0);
     particles.motes.length = 0;
     return state;
   }
 
-  if (key === '3' || key === 'almanac' || key === 'lexicon') {
+  if (key === '3' || key === 'guide' || key === 'almanac' || key === 'lexicon') {
     replayRounds(state, 7);
     state.activeScreen = 'almanac';
+    state.guideTab = 'guide';
     state.almanacQuery = '';
     snapAnimatorForShot(anim, 1, 0);
     particles.motes.length = 0;
@@ -74,10 +83,9 @@ export function buildDeterministicShotState(shotKey, anim, particles) {
     replayRounds(state, 10);
     state.ledger = {
       highScores: [
-        { label: 'MORNING EDITION #1', score: state.score, twinSeams: 10, maxStreak: 3, date: 'TODAY', isCurrent: true },
-        { label: 'MORNING EDITION #4', score: 3840, twinSeams: 9, maxStreak: 3, date: 'ARCHIVE', isCurrent: false },
-        { label: 'DAILY EDITION', score: 3290, twinSeams: 8, maxStreak: 3, date: 'ARCHIVE', isCurrent: false },
-        { label: 'MORNING EDITION #2', score: 2610, twinSeams: 7, maxStreak: 3, date: 'ARCHIVE', isCurrent: false },
+        { label: 'VOL. 1: PARLOR FOLIO', score: state.score, twinSeams: 10, maxStreak: 3, date: 'TODAY', isCurrent: true },
+        { label: 'VOL. 4: BOOKBINDER DESK', score: 4480, twinSeams: 9, maxStreak: 3, date: 'ARCHIVE', isCurrent: false },
+        { label: 'DAILY SEED EDITION', score: 3890, twinSeams: 8, maxStreak: 3, date: 'ARCHIVE', isCurrent: false },
       ],
       solvedTwinSeams: state.history.map((h) => h.stripWord),
       editionsCompleted: 4,

@@ -4,13 +4,13 @@
   --walnut-dark: #2a1a0f;
   --walnut-frame: #3a2618;
   --walnut-accent: #573a25;
-  --paper-cream: #f6efe2;
-  --paper-bright: #fbf7ee;
-  --paper-recessed: #ede2ce;
-  --paper-border: #c4b08e;
+  --paper-cream: #f7f1e5;
+  --paper-bright: #fcf9f2;
+  --paper-recessed: #efe6d5;
+  --paper-border: #cbb797;
   --ink-primary: #191715;
   --ink-secondary: #43382e;
-  --ink-muted: #625243;
+  --ink-muted: #665646;
   --vermilion: #c83228;
   --vermilion-dark: #8f1f18;
   --vermilion-soft: #fcece9;
@@ -37,7 +37,7 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 50% 25%, #4c3321 0%, var(--walnut-frame) 55%, var(--walnut-dark) 100%);
+  background: var(--walnut-frame);
   color: var(--ink-primary);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;

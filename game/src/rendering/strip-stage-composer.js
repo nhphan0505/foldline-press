@@ -1,4 +1,4 @@
-// Master canvas composer orchestrating unfolded strips, live hover bending, and 2.5D stamped pleats.
+// Master canvas composer for the calm, spacious 908x532 Hero Paper Stage.
 
 import { PRESS_PALETTE, STAGE_LOGICAL_WIDTH } from '../core/press-constants.js';
 import { getActiveCreasePair, getCurrentStripEntry } from '../core/edition-state.js';
@@ -12,21 +12,11 @@ import { paintStampedFoldWithPleat } from './paper-pleat-25d-painter.js';
 import { paintStampSeals } from './vermilion-stamp-painter.js';
 import { paintInkParticles } from './ink-mote-particles.js';
 
-function paintIdleInstructionBox(ctx, layout, state, strip) {
+function paintCalmIdlePrompt(ctx, layout, state, strip) {
   const centerX = STAGE_LOGICAL_WIDTH / 2;
-  const boxW = 860;
-  const boxH = 88;
-  const bx = Math.round(centerX - boxW / 2);
-  const by = layout.stripY + layout.tileH + 46;
+  const baseY = layout.stripY + layout.tileH + 106;
 
   ctx.save();
-  ctx.fillStyle = PRESS_PALETTE.paperRecessed;
-  roundRectPath(ctx, bx, by, boxW, boxH, 9);
-  ctx.fill();
-  ctx.strokeStyle = PRESS_PALETTE.brass;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -34,35 +24,44 @@ function paintIdleInstructionBox(ctx, layout, state, strip) {
     const leftPart = strip.word.slice(0, state.pinnedCrease);
     const rightPart = strip.word.slice(state.pinnedCrease);
     ctx.fillStyle = PRESS_PALETTE.inkDeep;
-    ctx.font = '800 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(
-      `CREASE [${state.pinnedCrease}] PINNED BETWEEN "${leftPart}" AND "${rightPart}" — NOW PICK A 2ND CREASE!`,
-      centerX,
-      by + 30,
-    );
+    ctx.font = '900 30px Georgia, "Times New Roman", serif';
+    ctx.fillText(`Crease [${state.pinnedCrease}] Pinned — Pick a 2nd Crease`, centerX, baseY);
+
     ctx.fillStyle = PRESS_PALETTE.inkMuted;
-    ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(
-      'Hover or press another number [1–9] to bend the middle letters underneath into a live 2.5D V-pleat preview.',
+      `Split after "${leftPart}" · Hover or press [1–${strip.word.length - 1}] on "${rightPart}" to preview the fold.`,
       centerX,
-      by + 60,
+      baseY + 42,
     );
   } else {
     ctx.fillStyle = PRESS_PALETTE.inkDeep;
-    ctx.font = '800 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(
-      `PICK ANY 2 NUMBERED CREASES [1–${strip.word.length - 1}] TO FOLD "${strip.word}"`,
-      centerX,
-      by + 30,
-    );
+    ctx.font = '900 32px Georgia, "Times New Roman", serif';
+    ctx.fillText(`Pick Any Two Creases [1–${strip.word.length - 1}] Above`, centerX, baseY);
+
     ctx.fillStyle = PRESS_PALETTE.inkMuted;
-    ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(
-      `Pressman's Note: "${strip.note}"  ·  Click/drag between creases or press keys 1–${strip.word.length - 1}.`,
+      'Click or drag between two creases to fold the middle letters underneath.',
       centerX,
-      by + 60,
+      baseY + 42,
     );
   }
+
+  // Clean visual mini-example pill
+  const exW = 540;
+  const exH = 52;
+  const exY = baseY + 86;
+  ctx.fillStyle = PRESS_PALETTE.paperRecessed;
+  roundRectPath(ctx, centerX - exW / 2, exY, exW, exH, 26);
+  ctx.fill();
+  ctx.strokeStyle = PRESS_PALETTE.brass;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  ctx.fillStyle = PRESS_PALETTE.inkDeep;
+  ctx.font = '800 17px Georgia, "Times New Roman", serif';
+  ctx.fillText('EXAMPLE:   CAR  |  [PET]  |  ED   →   CARED  +  PET  (×3)', centerX, exY + exH / 2 + 1);
   ctx.restore();
 }
 
@@ -88,39 +87,23 @@ export function renderBroadsheetStage(stage, state, anim, particles) {
     return layout;
   }
 
-  // Unfolded / Selecting mode header inside desk stage
   const pair = getActiveCreasePair(state);
-  ctx.save();
-  ctx.fillStyle = PRESS_PALETTE.inkMuted;
-  ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(
-    `UNFOLDED STRIP ${state.roundIndex + 1}/${state.deck.length}:  "${strip.word}"  (${strip.word.length} LETTERS · CREASES 1–${strip.word.length - 1})`,
-    26,
-    27,
-  );
-  ctx.textAlign = 'right';
-  ctx.fillStyle = PRESS_PALETTE.inkFaint;
-  ctx.font = 'italic 600 13px Georgia, "Times New Roman", serif';
-  ctx.fillText(`"${strip.note}"`, STAGE_LOGICAL_WIDTH - 26, 27);
-  ctx.restore();
 
-  // Backing broadsheet strip parchment behind tiles
+  // Backing parchment behind the interactive unfolded strip
   ctx.save();
-  ctx.fillStyle = 'rgba(42, 27, 16, 0.16)';
-  roundRectPath(ctx, layout.startX - 18, layout.stripY - 6, layout.totalW + 36, layout.tileH + 18, 10);
+  ctx.fillStyle = 'rgba(42, 27, 16, 0.14)';
+  roundRectPath(ctx, layout.startX - 16, layout.stripY - 6, layout.totalW + 32, layout.tileH + 16, 10);
   ctx.fill();
 
-  ctx.fillStyle = PRESS_PALETTE.paperCream;
-  roundRectPath(ctx, layout.startX - 20, layout.stripY - 10, layout.totalW + 40, layout.tileH + 20, 10);
+  ctx.fillStyle = PRESS_PALETTE.paperBright;
+  roundRectPath(ctx, layout.startX - 18, layout.stripY - 9, layout.totalW + 36, layout.tileH + 18, 10);
   ctx.fill();
   ctx.strokeStyle = PRESS_PALETTE.walnutMid;
   ctx.lineWidth = 2.4;
   ctx.stroke();
   ctx.restore();
 
-  // Draw woodblock letter tiles
+  // Draw large woodblock letter tiles
   for (let i = 0; i < strip.word.length; i++) {
     const tile = layout.tiles[i];
     const inTuckRange = Boolean(pair && i >= pair.leftCrease && i < pair.rightCrease);
@@ -131,20 +114,20 @@ export function renderBroadsheetStage(stage, state, anim, particles) {
       h: tile.h,
       letter: strip.word[i],
       tone: inTuckRange ? 'tuck_pending' : 'normal',
-      fontSize: strip.word.length >= 10 ? 50 : 58,
+      fontSize: strip.word.length >= 10 ? 46 : strip.word.length === 9 ? 52 : 58,
       showWeight: true,
     });
   }
 
-  // Draw vertical fold creases and [1..L-1] handles
+  // Draw numbered vertical fold creases and pins
   paintCreaseGuides(ctx, layout, state);
 
-  // Draw live bending 2.5D preview when 2 creases are active/hovered, or clean instruction box
+  // Draw giant live bending 2.5D preview when 2 creases are active/hovered, or calm prompt
   if (pair) {
     const verdict = evaluateCreaseFold(strip.word, pair.leftCrease, pair.rightCrease);
-    paintLiveBendPreview(ctx, layout, pair, verdict);
+    paintLiveBendPreview(ctx, layout, pair, verdict, state.twinStreak);
   } else {
-    paintIdleInstructionBox(ctx, layout, state, strip);
+    paintCalmIdlePrompt(ctx, layout, state, strip);
   }
 
   paintInkParticles(ctx, particles);

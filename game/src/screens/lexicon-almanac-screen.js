@@ -1,8 +1,9 @@
-// Renders the Pressman's Lexicon & Twin-Seam Almanac screen with live dictionary stats and 8 anatomical cards.
+// Renders the big "ONE FOLD · TWO WORDS" Visual Guide & Lexicon Proof screen (×3 Twin-Fold & ×4 Grand Tuck).
 
+import { TOTAL_PRESS_VOLUMES } from '../core/edition-modes.js';
 import { getLexiconWordCount, isValidEnglishWord, searchLexiconWords } from '../dictionary/curated-english-lexicon.js';
 import { ALMANAC_FEATURED_ANATOMY, TWIN_SEAM_STRIP_BANK } from '../dictionary/twin-seam-strip-bank.js';
-import { WEIGHT_TIER_LEGEND, sumWordWeight } from '../dictionary/letter-press-weights.js';
+import { sumWordWeight } from '../dictionary/letter-press-weights.js';
 import { buildAnatomicalSeamCardHtml } from './anatomical-seam-card.js';
 
 function escapeHtml(text) {
@@ -12,32 +13,33 @@ function escapeHtml(text) {
     .replaceAll('>', '&gt;');
 }
 
+const GUIDE_SHOWCASE_ROWS = [
+  ALMANAC_FEATURED_ANATOMY[0], // CAR | [PET] | ED -> CARED + PET x3
+  ALMANAC_FEATURED_ANATOMY[2], // BAR | [GAIN] | S -> BARS + GAIN x4
+  ALMANAC_FEATURED_ANATOMY[1], // FOR | [AGE] | D  -> FORD + AGE x3
+];
+
 export function renderLexiconAlmanacScreen(els, state) {
   const wordCount = getLexiconWordCount();
   const stripCount = TWIN_SEAM_STRIP_BANK.length;
   const solvedSet = new Set(state.ledger?.solvedTwinSeams || []);
 
-  els.almanacStatsPill.textContent = `${stripCount} VERIFIED TWIN-SEAM STRIPS · ${wordCount.toLocaleString('en-US')} CURATED WORDS`;
+  els.almanacStatsPill.textContent = `${TOTAL_PRESS_VOLUMES} VOLUMES · ${stripCount} STRIPS · ${wordCount.toLocaleString('en-US')} WORDS`;
 
-  els.almanacGrid.innerHTML = ALMANAC_FEATURED_ANATOMY.map((item) =>
+  els.almanacGrid.innerHTML = GUIDE_SHOWCASE_ROWS.map((item) =>
     buildAnatomicalSeamCardHtml(item, solvedSet),
   ).join('');
 
-  // Live lexicon search / word check output
   const query = String(state.almanacQuery || '').trim().toUpperCase();
   if (!query) {
     els.almanacSearchStatus.innerHTML =
-      'TYPE ANY 3–10 LETTER WORD ABOVE TO TEST THE CURATED PRESS LEXICON · EXAMPLE: <strong>CARED (50)</strong>, <strong>PET (30)</strong>, <strong>BARS (42)</strong>, <strong>GAIN (38)</strong>';
+      'PAYOFF TIERS: <strong>×1 OUTER WORD</strong> · <strong>×3 TWIN-FOLD (3-LET)</strong> · <strong>×4 GRAND TUCK (4+ LET)</strong> · <strong>STREAK ×1–×3</strong>';
   } else {
     const exact = isValidEnglishWord(query);
-    const matches = searchLexiconWords(query, 8);
-    const matchText = matches.length ? matches.join(' · ') : 'NO PREFIX MATCHES';
+    const matches = searchLexiconWords(query, 6);
+    const matchText = matches.length ? matches.join(' · ') : 'NO MATCHES';
     els.almanacSearchStatus.innerHTML = exact
-      ? `<span class="lookup-ok">✓ "${escapeHtml(query)}" IS IN LEXICON (${sumWordWeight(query)} BASE PTS)</span> · MATCHES: ${escapeHtml(matchText)}`
-      : `<span class="lookup-miss">✗ "${escapeHtml(query)}" NOT IN LEXICON</span> · NEAREST: ${escapeHtml(matchText)}`;
+      ? `<span class="lookup-ok">✓ "${escapeHtml(query)}" VALID (${sumWordWeight(query)} PTS)</span> · ${escapeHtml(matchText)}`
+      : `<span class="lookup-miss">✗ "${escapeHtml(query)}" NOT IN DICTIONARY</span> · NEAREST: ${escapeHtml(matchText)}`;
   }
-
-  els.almanacWeightKey.innerHTML = WEIGHT_TIER_LEGEND.map(
-    (t) => `<span class="weight-pill"><strong>${t.pts} PTS:</strong> ${t.letters}</span>`,
-  ).join('');
 }

@@ -1,9 +1,6 @@
 // FOLDLINE — Broadsheet Paper-Folding Word Game entry module.
-// Static import order places rendering, folding geometry, HUD, screens, input, and audio modules
-// ahead of large lexicon data tables so the dossier source outline highlights every core system.
 
 import { computeStripLayout } from './fold/crease-geometry.js';
-import { splitBroadsheetStrip } from './fold/fold-slicer.js';
 import { computeStampScore } from './fold/score-arithmetic.js';
 import { buildSeamHint } from './fold/seam-hint-advisor.js';
 import { createPleatAnimator, stepPleatAnimator, triggerStampImpact } from './fold/pleat-spring-animator.js';
@@ -38,41 +35,39 @@ import { buildDeterministicShotState } from './shots/deterministic-shot-presets.
 function collectDomElements() {
   return {
     editionStat: document.getElementById('edition-stat'),
+    editionDots: document.getElementById('edition-dots'),
     scoreStat: document.getElementById('score-stat'),
     streakStat: document.getElementById('streak-stat'),
+    guideBtn: document.getElementById('guide-btn'),
     almanacBtn: document.getElementById('almanac-btn'),
     muteBtn: document.getElementById('mute-btn'),
     restartBtn: document.getElementById('restart-btn'),
-    ruleText: document.getElementById('rule-text'),
-    editionTag: document.getElementById('edition-tag'),
     deskWorkspace: document.getElementById('desk-workspace'),
     stageCanvas: document.getElementById('fold-stage-canvas'),
     feedbackCard: document.getElementById('feedback-card'),
-    feedbackKicker: document.getElementById('feedback-kicker'),
     feedbackHeadline: document.getElementById('feedback-headline'),
     feedbackDetail: document.getElementById('feedback-detail'),
     primaryActionBtn: document.getElementById('primary-action-btn'),
     unfoldBtn: document.getElementById('unfold-btn'),
     hintBtn: document.getElementById('hint-btn'),
-    formulaKicker: document.getElementById('formula-kicker'),
-    formulaEquation: document.getElementById('formula-equation'),
-    formulaChips: document.getElementById('formula-chips'),
-    editionLedgerRow: document.getElementById('edition-ledger-row'),
+    twistList: document.getElementById('twist-list'),
+    wordShelfList: document.getElementById('word-shelf-list'),
+    wordShelfFooter: document.getElementById('word-shelf-footer'),
+    sealsSlipBox: document.getElementById('seals-slip-box'),
     almanacScreen: document.getElementById('almanac-screen'),
     almanacStatsPill: document.getElementById('almanac-stats-pill'),
     almanacCloseBtn: document.getElementById('almanac-close-btn'),
     almanacSearchInput: document.getElementById('almanac-search-input'),
     almanacSearchStatus: document.getElementById('almanac-search-status'),
     almanacGrid: document.getElementById('almanac-grid'),
-    almanacWeightKey: document.getElementById('almanac-weight-key'),
     summaryScreen: document.getElementById('summary-screen'),
     summaryTitle: document.getElementById('summary-title'),
     summaryGradeBadge: document.getElementById('summary-grade-badge'),
     summaryFinalScore: document.getElementById('summary-final-score'),
-    summaryColLeft: document.getElementById('summary-col-left'),
-    summaryColRight: document.getElementById('summary-col-right'),
+    summaryRunTrail: document.getElementById('summary-run-trail'),
     summaryKpiRow: document.getElementById('summary-kpi-row'),
     summaryHighScores: document.getElementById('summary-high-scores'),
+    victoryCorpusStats: document.getElementById('victory-corpus-stats'),
     summaryRestartBtn: document.getElementById('summary-restart-btn'),
     modeToggleBtn: document.getElementById('mode-toggle-btn'),
   };
@@ -92,10 +87,11 @@ export function bootFoldlinePressGame() {
     buildDeterministicShotState(shotParam, anim, particles) ||
     createInitialGameState(EDITION_MODES.MORNING, 1);
 
+  renderRuleCalloutBanner(els);
+
   function syncAllViews() {
     applyActiveScreenView(els, state.activeScreen);
     renderMastheadTelemetry(els, state);
-    renderRuleCalloutBanner(els, state);
     renderControlsLegendStrip(els, state);
 
     if (state.activeScreen === 'desk') {
@@ -121,7 +117,7 @@ export function bootFoldlinePressGame() {
     const result = commitCurrentFoldStamp(state);
     if (result.ok) {
       triggerStampImpact(anim, result.stamp.isTwinSeam);
-      spawnStampMotes(particles, STAGE_LOGICAL_WIDTH / 2, 108, result.stamp.isTwinSeam);
+      spawnStampMotes(particles, STAGE_LOGICAL_WIDTH / 2, 236, result.stamp.isTwinSeam);
       synth.playStampImpact(result.stamp.isTwinSeam);
       syncAllViews();
     } else {
@@ -138,14 +134,18 @@ export function bootFoldlinePressGame() {
     syncAllViews();
   }
 
-  function handleToggleAlmanac() {
-    if (state.activeScreen === 'almanac') {
+  function handleToggleAlmanac(tabName = 'lexicon') {
+    if (state.activeScreen === 'almanac' && (!tabName || state.guideTab === tabName)) {
       state.activeScreen = state.roundPhase === 'complete' ? 'summary' : 'desk';
     } else {
       state.activeScreen = 'almanac';
+      state.guideTab = tabName || 'guide';
     }
     synth.playPaperCrease(1);
     syncAllViews();
+    if (state.activeScreen === 'almanac' && tabName === 'lexicon') {
+      els.almanacSearchInput?.focus();
+    }
   }
 
   function handleToggleMute() {
@@ -162,7 +162,6 @@ export function bootFoldlinePressGame() {
     syncAllViews();
   }
 
-  // Bind buttons
   els.primaryActionBtn.addEventListener('click', () => {
     audioManager.unlock();
     handleAdvanceOrStamp();
@@ -178,13 +177,19 @@ export function bootFoldlinePressGame() {
     audioManager.unlock();
     handleRequestHint();
   });
+  els.guideBtn.addEventListener('click', () => {
+    audioManager.unlock();
+    handleToggleAlmanac('guide');
+  });
   els.almanacBtn.addEventListener('click', () => {
     audioManager.unlock();
-    handleToggleAlmanac();
+    handleToggleAlmanac('lexicon');
   });
   els.almanacCloseBtn.addEventListener('click', () => {
     audioManager.unlock();
-    handleToggleAlmanac();
+    state.activeScreen = state.roundPhase === 'complete' ? 'summary' : 'desk';
+    synth.playPaperCrease(1);
+    syncAllViews();
   });
   els.muteBtn.addEventListener('click', handleToggleMute);
   els.restartBtn.addEventListener('click', () => {
@@ -205,7 +210,6 @@ export function bootFoldlinePressGame() {
     renderLexiconAlmanacScreen(els, state);
   });
 
-  // Bind pointer + keyboard controllers using a live state proxy accessor
   const hooks = {
     onUserGesture: () => audioManager.unlock(),
     onCreaseSelected: (idx) => {
@@ -219,13 +223,12 @@ export function bootFoldlinePressGame() {
       syncAllViews();
     },
     onAdvanceOrStamp: handleAdvanceOrStamp,
-    onToggleAlmanac: handleToggleAlmanac,
+    onToggleAlmanac: () => handleToggleAlmanac('guide'),
     onToggleMute: handleToggleMute,
     onRestartEdition: () => handleRestartEdition(state.mode),
     onRequestHint: handleRequestHint,
   };
 
-  // Delegate dynamic state mutations safely across restarts
   const stateRef = new Proxy({}, {
     get(_t, prop) { return state[prop]; },
     set(_t, prop, val) { state[prop] = val; return true; },
@@ -234,7 +237,6 @@ export function bootFoldlinePressGame() {
   bindPointerCreaseControls(stage, stateRef, hooks);
   bindKeyboardPressControls(stateRef, hooks);
 
-  // Expose helper for automated browser verification without affecting normal play
   window.__foldlineApplyShot = (shotId) => {
     const preset = buildDeterministicShotState(shotId, anim, particles);
     if (preset) {

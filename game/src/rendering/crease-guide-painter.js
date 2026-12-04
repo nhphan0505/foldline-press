@@ -1,4 +1,4 @@
-// Paints perforated vertical fold creases, numbered [1-9] badges, pinned brass markers, and hover guides.
+// Paints perforated vertical fold creases and clear numbered crease pins [1..9] above the strip.
 
 import { PRESS_PALETTE } from '../core/press-constants.js';
 import { roundRectPath } from './woodblock-tile-painter.js';
@@ -35,13 +35,19 @@ export function paintCreaseGuides(ctx, layout, state) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Top numbered crease handle badge [1..9] (with inline PIN / HOVER / FOLD pill so bottom bracket stays 100% clean)
-    const tag = isPinned ? `${crease.index}·PIN` : isSecond ? `${crease.index}·FOLD` : isHovered ? `${crease.index}·HOVER` : String(crease.index);
+    // Top numbered crease pin badge
     const isTagged = isPinned || isSecond || isHovered;
-    const badgeW = isTagged ? (isHovered ? 66 : 56) : 24;
-    const badgeH = isTagged ? 24 : 20;
+    const tag = isPinned
+      ? `▼ ${crease.index} PIN`
+      : isSecond
+        ? `▼ ${crease.index} FOLD`
+        : isHovered
+          ? `▼ ${crease.index}`
+          : String(crease.index);
+    const badgeW = isPinned ? 64 : isSecond ? 70 : isHovered ? 46 : 26;
+    const badgeH = isTagged ? 26 : 22;
     const bx = crease.x - badgeW / 2;
-    const by = layout.stripY - badgeH - 8;
+    const by = layout.stripY - badgeH - 12;
 
     if (isPinned) {
       ctx.fillStyle = PRESS_PALETTE.brass;
@@ -53,14 +59,14 @@ export function paintCreaseGuides(ctx, layout, state) {
       ctx.fillStyle = PRESS_PALETTE.paperRecessed;
     }
 
-    roundRectPath(ctx, bx, by, badgeW, badgeH, 5);
+    roundRectPath(ctx, bx, by, badgeW, badgeH, 6);
     ctx.fill();
     ctx.strokeStyle = isTagged || isHint ? PRESS_PALETTE.inkDeep : '#9C8668';
-    ctx.lineWidth = isTagged ? 1.8 : 1.1;
+    ctx.lineWidth = isTagged ? 1.8 : 1.2;
     ctx.stroke();
 
     ctx.fillStyle = isTagged || isHint ? '#FFFFFF' : PRESS_PALETTE.inkDeep;
-    ctx.font = `800 ${isTagged ? 11.5 : 12}px "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `900 ${isTagged ? 12.5 : 13}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tag, crease.x, by + badgeH / 2 + 0.5);

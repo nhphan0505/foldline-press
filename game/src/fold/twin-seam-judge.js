@@ -1,4 +1,4 @@
-// Evaluates any crease selection on a broadsheet strip and builds readable move feedback.
+// Evaluates any crease selection on a broadsheet strip and builds crisp, plain-English feedback.
 
 import { MIN_WORD_LENGTH } from '../core/press-constants.js';
 import { isValidEnglishWord } from '../dictionary/curated-english-lexicon.js';
@@ -8,19 +8,19 @@ import { splitBroadsheetStrip } from './fold-slicer.js';
 function suggestShiftHint(stripWord, leftCrease, rightCrease) {
   const len = stripWord.length;
   const candidates = [
-    { l: leftCrease, r: rightCrease - 1, dir: 'LEFT ← (RIGHT CREASE)' },
-    { l: leftCrease, r: rightCrease + 1, dir: 'RIGHT → (RIGHT CREASE)' },
-    { l: leftCrease - 1, r: rightCrease, dir: 'LEFT ← (LEFT CREASE)' },
-    { l: leftCrease + 1, r: rightCrease, dir: 'RIGHT → (LEFT CREASE)' },
+    { l: leftCrease, r: rightCrease - 1, dir: 'SLIDE RIGHT CREASE 1 STEP LEFT' },
+    { l: leftCrease, r: rightCrease + 1, dir: 'SLIDE RIGHT CREASE 1 STEP RIGHT' },
+    { l: leftCrease - 1, r: rightCrease, dir: 'SLIDE LEFT CREASE 1 STEP LEFT' },
+    { l: leftCrease + 1, r: rightCrease, dir: 'SLIDE LEFT CREASE 1 STEP RIGHT' },
   ];
   for (const c of candidates) {
     if (c.l < 1 || c.r >= len || c.l >= c.r) continue;
     const s = splitBroadsheetStrip(stripWord, c.l, c.r);
     if (s && s.topWord.length >= MIN_WORD_LENGTH && isValidEnglishWord(s.topWord)) {
-      return `TRY SHIFTING ${c.dir}`;
+      return c.dir;
     }
   }
-  return 'TRY MOVING ONE CREASE TO JOIN A REAL 3+ LETTER WORD';
+  return 'SLIDE ONE CREASE TO JOIN A REAL WORD';
 }
 
 export function evaluateCreaseFold(stripWord, creaseA, creaseB) {
@@ -30,8 +30,8 @@ export function evaluateCreaseFold(stripWord, creaseA, creaseB) {
       status: 'incomplete',
       canStamp: false,
       isTwinSeam: false,
-      headline: 'PICK 2 CREASES TO FOLD THE MIDDLE UNDERNEATH',
-      detail: 'Click any two numbered creases (or press 1–9) to pinch outer letters flush together.',
+      headline: 'PICK 2 CREASES TO FOLD MIDDLE LETTERS UNDER',
+      detail: 'Click or drag two numbered creases (or press 1–9) to join outer letters.',
     };
   }
 
@@ -48,8 +48,9 @@ export function evaluateCreaseFold(stripWord, creaseA, creaseB) {
       status: 'too_short',
       canStamp: false,
       isTwinSeam: false,
-      headline: `"${slice.topWord}" IS TOO SHORT (MIN 3 LETTERS)`,
-      detail: 'Widen the outer wings so the joined Top Word has at least 3 letters.',
+      shortSlip: 'Outer word needs 3+ letters',
+      headline: `✗ "${slice.topWord}" IS TOO SHORT — NEED 3+ OUTER LETTERS`,
+      detail: 'Move one crease inward so at least 3 outer letters remain on top.',
     };
   }
 
@@ -63,31 +64,30 @@ export function evaluateCreaseFold(stripWord, creaseA, creaseB) {
       status: 'invalid_word',
       canStamp: false,
       isTwinSeam: false,
-      headline: `"${slice.topWord}" NOT IN LEXICON — ${nudge}`,
+      shortSlip: `Not a word — ${nudge.toLowerCase()}`,
+      headline: `✗ "${slice.topWord}" IS NOT A WORD — ${nudge}`,
       detail: tuckedValid
-        ? `Tucked "${slice.tuckedWord}" IS a real word, but the joined Top Word "${slice.topWord}" is not.`
-        : `Joined "${slice.leftWing}" + "${slice.rightWing}" = "${slice.topWord}" is not a curated English word.`,
+        ? `Tucked "${slice.tuckedWord}" spells a word, but outer "${slice.topWord}" is not in the dictionary.`
+        : `"${slice.leftWing}" + "${slice.rightWing}" = "${slice.topWord}" is not in the dictionary.`,
     };
   }
 
   if (tuckedValid) {
+    const mult = slice.tuckedWord.length >= 4 ? 4 : 3;
+    const tag = mult === 4 ? 'GRAND TUCK' : 'TWIN-FOLD';
     return {
       ...slice,
       topBase,
       topValid: true,
       tuckedValid: true,
+      seamMultiplier: mult,
       status: 'twin_seam',
       canStamp: true,
       isTwinSeam: true,
-      headline: `TOP: "${slice.topWord}" ✓ VALID (${topBase}) · TUCKED: "${slice.tuckedWord}" ★ TWIN-SEAM ×3 READY!`,
-      detail: `Pinching creases [${slice.leftCrease}] & [${slice.rightCrease}] forms two real words at once — press ENTER or STAMP to score ×3!`,
+      headline: `${slice.topWord} ✓ + TUCKED "${slice.tuckedWord}" ★ ×${mult} ${tag} READY!`,
+      detail: `Two words in one fold! Press Enter to stamp "${slice.topWord}" + "${slice.tuckedWord}".`,
     };
   }
-
-  const tuckedReason =
-    slice.tuckedWord.length < MIN_WORD_LENGTH
-      ? `"${slice.tuckedWord}" is under 3 letters`
-      : `"${slice.tuckedWord}" is not a standalone word`;
 
   return {
     ...slice,
@@ -97,7 +97,7 @@ export function evaluateCreaseFold(stripWord, creaseA, creaseB) {
     status: 'standard_valid',
     canStamp: true,
     isTwinSeam: false,
-    headline: `TOP: "${slice.topWord}" ✓ VALID (${topBase}) · STANDARD FOLD ×1 (TUCKED: "${slice.tuckedWord}")`,
-    detail: `Valid stamp, but ${tuckedReason} — hunt a 3+ letter tucked word to keep your Twin-Seam ×3 streak!`,
+    headline: `✓ "${slice.topWord}" IS A WORD  ·  +${topBase} PTS (×1)`,
+    detail: `Tucked "${slice.tuckedWord}" is not a 3+ word — tuck a real word for ×3 bonus!`,
   };
 }

@@ -1,135 +1,238 @@
-// Paints the signature 2.5D perspective folded V-pleat underneath the pinched broadsheet seam.
+// Paints BOTH the Unfolded Starting Strip (42px tiles) AND the Giant Folded Word + 2.5D V-Pocket (68px tiles)
+// simultaneously on the 908x532 Hero Paper Stage so any viewer grasps the fold in 1 second.
 
 import { PRESS_PALETTE, STAGE_LOGICAL_WIDTH } from '../core/press-constants.js';
 import { paintWoodblockTile, roundRectPath } from './woodblock-tile-painter.js';
 
+function drawCreasePin(ctx, x, topY, creaseIndex, color) {
+  const w = 44;
+  const h = 22;
+  ctx.save();
+  ctx.fillStyle = color;
+  roundRectPath(ctx, x - w / 2, topY, w, h, 5);
+  ctx.fill();
+  ctx.strokeStyle = PRESS_PALETTE.inkDeep;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Pointer triangle
+  ctx.beginPath();
+  ctx.moveTo(x - 6, topY + h);
+  ctx.lineTo(x + 6, topY + h);
+  ctx.lineTo(x, topY + h + 7);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`▼ ${creaseIndex}`, x, topY + h / 2 + 0.5);
+  ctx.restore();
+}
+
 export function paintStampedFoldWithPleat(ctx, stamp, anim) {
   const centerX = STAGE_LOGICAL_WIDTH / 2;
+  const fullWord = stamp.stripWord;
   const topWord = stamp.topWord;
   const leftLen = stamp.leftWing.length;
   const rightLen = stamp.rightWing.length;
   const tucked = stamp.tuckedWord;
+  const accentColor = stamp.isTwinSeam ? PRESS_PALETTE.vermilion : PRESS_PALETTE.brass;
 
-  const tileW = topWord.length >= 7 ? 74 : 84;
-  const tileH = 96;
-  const innerGap = 8;
-  const seamGap = 18;
+  // 1. UPPER RIBBON: Full Unfolded Starting Strip in crisp 42px woodblock tiles!
+  const uCount = fullWord.length;
+  const uTileW = uCount >= 10 ? 58 : uCount === 9 ? 64 : 68;
+  const uTileH = 74;
+  const uGap = uCount >= 10 ? 11 : 14;
+  const uTotalW = uCount * uTileW + (uCount - 1) * uGap;
+  const uStartX = Math.round(centerX - uTotalW / 2);
+  const uY = 44;
+
+  // Backing strip parchment for upper ribbon
+  ctx.save();
+  ctx.fillStyle = 'rgba(58, 38, 24, 0.10)';
+  roundRectPath(ctx, uStartX - 14, uY - 5, uTotalW + 28, uTileH + 14, 9);
+  ctx.fill();
+  ctx.fillStyle = PRESS_PALETTE.paperBright;
+  roundRectPath(ctx, uStartX - 16, uY - 7, uTotalW + 32, uTileH + 14, 9);
+  ctx.fill();
+  ctx.strokeStyle = PRESS_PALETTE.paperEdge;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+
+  let leftCreaseX = centerX - 60;
+  let rightCreaseX = centerX + 60;
+
+  for (let i = 0; i < uCount; i++) {
+    const tx = uStartX + i * (uTileW + uGap);
+    const inFold = i >= stamp.leftCrease && i < stamp.rightCrease;
+    paintWoodblockTile(ctx, {
+      x: tx,
+      y: uY,
+      w: uTileW,
+      h: uTileH,
+      letter: fullWord[i],
+      tone: inFold ? 'tuck_pending' : 'normal',
+      fontSize: uCount >= 10 ? 36 : 42,
+      showWeight: false,
+    });
+    if (i + 1 === stamp.leftCrease) leftCreaseX = tx + uTileW + uGap / 2;
+    if (i + 1 === stamp.rightCrease) rightCreaseX = tx + uTileW + uGap / 2;
+  }
+
+  // Crease cut lines + bold crease pins ▼3 and ▼6 on Upper Ribbon
+  ctx.save();
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 3.2;
+  ctx.setLineDash([6, 4]);
+  for (const cx of [leftCreaseX, rightCreaseX]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, uY - 8);
+    ctx.lineTo(cx, uY + uTileH + 10);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  drawCreasePin(ctx, leftCreaseX, 12, stamp.leftCrease, PRESS_PALETTE.brass);
+  drawCreasePin(ctx, rightCreaseX, 12, stamp.rightCrease, accentColor);
+
+  // 2. STAMPED TOP WORD GEOMETRY (Giant 76px Emerald Woodblock Tiles with calm open margins!)
+  const tileW = topWord.length >= 7 ? 84 : topWord.length === 6 ? 94 : 104;
+  const tileH = 116;
+  const innerGap = 10;
+  const seamGap = 22;
   const leftGroupW = leftLen * tileW + Math.max(0, leftLen - 1) * innerGap;
   const rightGroupW = rightLen * tileW + Math.max(0, rightLen - 1) * innerGap;
   const totalTopW = leftGroupW + seamGap + rightGroupW;
   const seamX = Math.round(centerX - totalTopW / 2 + leftGroupW + seamGap / 2);
-  const topY = 44;
+  const topY = 174;
 
-  // 1. Original unfolded reference header line
+  // Clean 2.5D paper-fold funnel & convergence arrows from Upper Ribbon -> Stamped Stage
   ctx.save();
-  ctx.fillStyle = PRESS_PALETTE.inkMuted;
-  ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
+  const funnelGrad = ctx.createLinearGradient(0, uY + uTileH + 6, 0, topY - 8);
+  funnelGrad.addColorStop(0, 'rgba(200, 50, 40, 0.16)');
+  funnelGrad.addColorStop(1, 'rgba(181, 132, 40, 0.05)');
+  ctx.fillStyle = funnelGrad;
+  ctx.beginPath();
+  ctx.moveTo(leftCreaseX, uY + uTileH + 6);
+  ctx.lineTo(rightCreaseX, uY + uTileH + 6);
+  ctx.lineTo(seamX + 26, topY - 8);
+  ctx.lineTo(seamX - 26, topY - 8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(leftCreaseX, uY + uTileH + 6);
+  ctx.lineTo(seamX - 6, topY - 10);
+  ctx.moveTo(rightCreaseX, uY + uTileH + 6);
+  ctx.lineTo(seamX + 6, topY - 10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Center fold action pill
+  const pillLabel = `FOLD [${tucked}] UNDER  ↓`;
+  ctx.font = '800 12.5px "Segoe UI", system-ui, sans-serif';
+  const pw = ctx.measureText(pillLabel).width + 24;
+  const py = 138;
+  ctx.fillStyle = PRESS_PALETTE.paperBright;
+  roundRectPath(ctx, centerX - pw / 2, py, pw, 24, 12);
+  ctx.fill();
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = accentColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const refLine = `ORIGINAL STRIP:   ${stamp.leftWing.split('').join(' · ')}   |   [ ${tucked.split('').join(' · ')} ]   |   ${stamp.rightWing.split('').join(' · ')}   (CREASES [${stamp.leftCrease}] & [${stamp.rightCrease}])`;
-  ctx.fillText(refLine, centerX, 22);
+  ctx.fillText(pillLabel, centerX, py + 12.5);
   ctx.restore();
 
-  // 2. Cast shadow on desk beneath the 2.5D V-pleat (with clean visual clearance under top strip)
-  const pleatTopY = topY + tileH + 14;
-  const pleatBottomY = 278;
-  const pleatHalfTop = Math.min(235, Math.max(124, tucked.length * 42));
-  const pleatHalfMid = pleatHalfTop + 44;
+  // 3. 2.5D FOLDED V-POCKET TUCKED CLEANLY BENEATH THE SEAM
+  const pleatTopY = topY + tileH + 16;
+  const pleatBottomY = 468;
+  const pleatHalfTop = Math.min(220, Math.max(122, tucked.length * 42));
+  const pleatHalfMid = pleatHalfTop + 38;
 
+  // Soft cast shadow under V-pocket
   ctx.save();
-  const shadowGrad = ctx.createRadialGradient(seamX, pleatBottomY + 12, 24, seamX, pleatBottomY + 12, pleatHalfMid + 50);
-  shadowGrad.addColorStop(0, 'rgba(42, 27, 16, 0.34)');
-  shadowGrad.addColorStop(0.7, 'rgba(42, 27, 16, 0.14)');
+  const shadowGrad = ctx.createRadialGradient(seamX, pleatBottomY + 8, 20, seamX, pleatBottomY + 8, pleatHalfMid + 44);
+  shadowGrad.addColorStop(0, 'rgba(42, 27, 16, 0.28)');
+  shadowGrad.addColorStop(0.7, 'rgba(42, 27, 16, 0.10)');
   shadowGrad.addColorStop(1, 'rgba(42, 27, 16, 0)');
   ctx.fillStyle = shadowGrad;
   ctx.beginPath();
-  ctx.ellipse(seamX, pleatBottomY + 10, pleatHalfMid + 36, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(seamX, pleatBottomY + 8, pleatHalfMid + 28, 22, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.restore();
-
-  // 3. 2.5D Drawn Folded V-Pleat Paper Geometry (left angled flap + right angled flap + fold crease spine)
-  ctx.save();
 
   // Back recessed V-pocket
   ctx.beginPath();
   ctx.moveTo(seamX - pleatHalfTop * 0.65, pleatTopY);
-  ctx.lineTo(seamX - pleatHalfMid, pleatTopY + 52);
-  ctx.lineTo(seamX - pleatHalfTop + 12, pleatBottomY);
-  ctx.lineTo(seamX + pleatHalfTop - 12, pleatBottomY);
-  ctx.lineTo(seamX + pleatHalfMid, pleatTopY + 52);
+  ctx.lineTo(seamX - pleatHalfMid, pleatTopY + 46);
+  ctx.lineTo(seamX - pleatHalfTop + 14, pleatBottomY);
+  ctx.lineTo(seamX + pleatHalfTop - 14, pleatBottomY);
+  ctx.lineTo(seamX + pleatHalfMid, pleatTopY + 46);
   ctx.lineTo(seamX + pleatHalfTop * 0.65, pleatTopY);
   ctx.closePath();
-  ctx.fillStyle = '#C9B38F';
+  ctx.fillStyle = '#CCB692';
   ctx.fill();
   ctx.strokeStyle = PRESS_PALETTE.walnutMid;
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Left angled paper slope descending into V-trough
+  // Left + Right V-pleat slopes
   const leftGrad = ctx.createLinearGradient(seamX - pleatHalfMid, pleatTopY, seamX, pleatBottomY);
-  leftGrad.addColorStop(0, '#D4BE9B');
-  leftGrad.addColorStop(0.55, '#EFE2C9');
-  leftGrad.addColorStop(1, '#DFCDAE');
+  leftGrad.addColorStop(0, '#D7C19E');
+  leftGrad.addColorStop(0.6, '#F2E6CE');
+  leftGrad.addColorStop(1, '#E2D0B2');
   ctx.beginPath();
   ctx.moveTo(seamX - 6, pleatTopY);
-  ctx.lineTo(seamX - pleatHalfMid + 6, pleatTopY + 46);
+  ctx.lineTo(seamX - pleatHalfMid + 6, pleatTopY + 42);
   ctx.lineTo(seamX - pleatHalfTop + 18, pleatBottomY);
   ctx.lineTo(seamX, pleatBottomY);
   ctx.closePath();
   ctx.fillStyle = leftGrad;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(58, 38, 24, 0.55)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(58, 38, 24, 0.5)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Right angled paper slope descending into V-trough
   const rightGrad = ctx.createLinearGradient(seamX, pleatTopY, seamX + pleatHalfMid, pleatBottomY);
-  rightGrad.addColorStop(0, '#DFCDAE');
-  rightGrad.addColorStop(0.5, '#E8D8BC');
-  rightGrad.addColorStop(1, '#CBB38C');
+  rightGrad.addColorStop(0, '#E2D0B2');
+  rightGrad.addColorStop(0.5, '#EBDCC0');
+  rightGrad.addColorStop(1, '#CEB790');
   ctx.beginPath();
   ctx.moveTo(seamX + 6, pleatTopY);
-  ctx.lineTo(seamX + pleatHalfMid - 6, pleatTopY + 46);
+  ctx.lineTo(seamX + pleatHalfMid - 6, pleatTopY + 42);
   ctx.lineTo(seamX + pleatHalfTop - 18, pleatBottomY);
   ctx.lineTo(seamX, pleatBottomY);
   ctx.closePath();
   ctx.fillStyle = rightGrad;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(58, 38, 24, 0.55)';
-  ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // Center fold-valley crease line down the V-pleat
-  ctx.strokeStyle = 'rgba(58, 38, 24, 0.45)';
+  // Valley crease line
+  ctx.strokeStyle = 'rgba(58, 38, 24, 0.42)';
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
   ctx.moveTo(seamX, pleatTopY + 6);
-  ctx.lineTo(seamX, pleatBottomY - 2);
+  ctx.lineTo(seamX, pleatBottomY - 4);
   ctx.stroke();
   ctx.setLineDash([]);
-
-  // Crisp 2.5D top-edge hinge shadow under the joined strip lip
-  const lipGrad = ctx.createLinearGradient(0, pleatTopY, 0, pleatTopY + 26);
-  lipGrad.addColorStop(0, 'rgba(42, 27, 16, 0.34)');
-  lipGrad.addColorStop(1, 'rgba(42, 27, 16, 0)');
-  ctx.fillStyle = lipGrad;
-  ctx.beginPath();
-  ctx.moveTo(seamX - pleatHalfTop * 0.72, pleatTopY);
-  ctx.lineTo(seamX - pleatHalfMid * 0.94, pleatTopY + 26);
-  ctx.lineTo(seamX + pleatHalfMid * 0.94, pleatTopY + 26);
-  ctx.lineTo(seamX + pleatHalfTop * 0.72, pleatTopY);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 
-  // 4. Tucked word woodblock letters sitting visibly inside the 2.5D V-pleat
-  const tuckTileW = tucked.length >= 5 ? 56 : 64;
-  const tuckTileH = 66;
+  // Tucked word tiles inside the 2.5D V-pocket (46px bold glyphs!)
+  const tuckTileW = tucked.length >= 5 ? 58 : 68;
+  const tuckTileH = 74;
   const tuckGap = 10;
   const tuckTotalW = tucked.length * tuckTileW + (tucked.length - 1) * tuckGap;
   const tuckStartX = Math.round(seamX - tuckTotalW / 2);
-  const tuckY = pleatTopY + 38;
+  const tuckY = pleatTopY + 40;
 
   for (let k = 0; k < tucked.length; k++) {
     paintWoodblockTile(ctx, {
@@ -139,52 +242,48 @@ export function paintStampedFoldWithPleat(ctx, stamp, anim) {
       h: tuckTileH,
       letter: tucked[k],
       tone: 'tucked_pleat',
-      fontSize: 38,
+      fontSize: tucked.length >= 5 ? 38 : 44,
       showWeight: false,
     });
   }
 
-  // Tucked pleat verification ribbon right along the base of the V-pleat
+  // Crisp compact bonus tag below V-pocket
+  const m = stamp.scoring.seamMultiplier;
   const ribbonText = stamp.isTwinSeam
-    ? `★ TUCKED PLEAT: "${tucked}" ✓ REAL ${tucked.length}-LETTER WORD  ·  TWIN-SEAM ×3 BONUS!`
-    : `TUCKED PLEAT: "${tucked}" (NOT A 3+ WORD  ·  STANDARD ×1 STAMP)`;
+    ? `★ BONUS WORD "${tucked}" · ×${m}`
+    : `TUCKED "${tucked}" · ×1`;
   ctx.save();
-  ctx.font = '800 14px "Segoe UI", system-ui, sans-serif';
-  const rTextW = ctx.measureText(ribbonText).width;
-  const ribbonW = Math.min(720, rTextW + 36);
-  const ribbonH = 30;
-  const rx = Math.round(seamX - ribbonW / 2);
-  const ry = pleatBottomY + 14;
-  ctx.fillStyle = stamp.isTwinSeam ? PRESS_PALETTE.emerald : PRESS_PALETTE.paperRecessed;
-  roundRectPath(ctx, rx, ry, ribbonW, ribbonH, 6);
+  ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
+  const rW = Math.min(340, ctx.measureText(ribbonText).width + 32);
+  const rH = 30;
+  const rx = Math.round(seamX - rW / 2);
+  const ry = pleatBottomY + 13;
+  ctx.fillStyle = stamp.isTwinSeam ? PRESS_PALETTE.vermilion : PRESS_PALETTE.paperRecessed;
+  roundRectPath(ctx, rx, ry, rW, rH, 15);
   ctx.fill();
-  ctx.strokeStyle = stamp.isTwinSeam ? PRESS_PALETTE.emeraldDark : PRESS_PALETTE.brass;
-  ctx.lineWidth = 2;
-  ctx.stroke();
   ctx.fillStyle = stamp.isTwinSeam ? '#FFFFFF' : PRESS_PALETTE.inkDeep;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(ribbonText, seamX, ry + ribbonH / 2 + 0.5);
+  ctx.fillText(ribbonText, seamX, ry + rH / 2 + 0.5);
   ctx.restore();
 
-  // 5. Joined Top Broadsheet Strip pinched flush over the V-pleat
+  // 4. GIANT STAMPED TOP WORD TILES (74px bold woodblock type!)
   const topLeftX = seamX - seamGap / 2 - leftGroupW;
   const topRightX = seamX + seamGap / 2;
 
-  // Backing paper ribbon under top strip
   ctx.save();
-  ctx.fillStyle = 'rgba(42, 27, 16, 0.24)';
+  ctx.fillStyle = 'rgba(42, 27, 16, 0.18)';
   roundRectPath(ctx, topLeftX - 14, topY - 4, totalTopW + 28, tileH + 14, 10);
   ctx.fill();
-
-  ctx.fillStyle = PRESS_PALETTE.paperCream;
+  ctx.fillStyle = PRESS_PALETTE.paperBright;
   roundRectPath(ctx, topLeftX - 16, topY - 8, totalTopW + 32, tileH + 16, 10);
   ctx.fill();
-  ctx.strokeStyle = PRESS_PALETTE.walnutMid;
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = PRESS_PALETTE.emerald;
+  ctx.lineWidth = 2.8;
   ctx.stroke();
   ctx.restore();
 
+  const topFont = topWord.length >= 7 ? 60 : 74;
   for (let i = 0; i < leftLen; i++) {
     paintWoodblockTile(ctx, {
       x: topLeftX + i * (tileW + innerGap),
@@ -193,11 +292,10 @@ export function paintStampedFoldWithPleat(ctx, stamp, anim) {
       h: tileH,
       letter: stamp.leftWing[i],
       tone: 'joined_top',
-      fontSize: 56,
+      fontSize: topFont,
       showWeight: true,
     });
   }
-
   for (let j = 0; j < rightLen; j++) {
     paintWoodblockTile(ctx, {
       x: topRightX + j * (tileW + innerGap),
@@ -206,14 +304,14 @@ export function paintStampedFoldWithPleat(ctx, stamp, anim) {
       h: tileH,
       letter: stamp.rightWing[j],
       tone: 'joined_top',
-      fontSize: 56,
+      fontSize: topFont,
       showWeight: true,
     });
   }
 
-  // Prominent stitched vermilion & brass center fold seam
+  // Double vermilion center fold seam + brass clasp rivet
   ctx.save();
-  ctx.strokeStyle = stamp.isTwinSeam ? PRESS_PALETTE.vermilion : PRESS_PALETTE.brass;
+  ctx.strokeStyle = accentColor;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(seamX - 3, topY - 12);
@@ -222,7 +320,6 @@ export function paintStampedFoldWithPleat(ctx, stamp, anim) {
   ctx.lineTo(seamX + 3, topY + tileH + 14);
   ctx.stroke();
 
-  // Brass pinch clasp dot at bottom of seam
   ctx.fillStyle = PRESS_PALETTE.brassBright;
   ctx.beginPath();
   ctx.arc(seamX, topY + tileH + 10, 7, 0, Math.PI * 2);

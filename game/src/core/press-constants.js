@@ -1,4 +1,4 @@
-// Central configuration constants for FOLDLINE Broadsheet Press.
+// Central configuration constants for FOLDLINE Broadsheet Press (v2 spacious 2-zone stage).
 
 export const EDITION_STRIP_COUNT = 10;
 export const TWIN_SEAM_MULTIPLIER = 3;
@@ -6,22 +6,22 @@ export const STANDARD_SEAM_MULTIPLIER = 1;
 export const MAX_STREAK_TIER = 3;
 export const MIN_WORD_LENGTH = 3;
 
-export const STAGE_LOGICAL_WIDTH = 1232;
-export const STAGE_LOGICAL_HEIGHT = 344;
+export const STAGE_LOGICAL_WIDTH = 908;
+export const STAGE_LOGICAL_HEIGHT = 532;
 
 export const PRESS_PALETTE = Object.freeze({
   walnutDark: '#2C1B10',
   walnutMid: '#3A2618',
   walnutWarm: '#523622',
-  paperCream: '#F6EFE2',
-  paperBright: '#FBF7EE',
-  paperRecessed: '#EDE2CE',
-  paperPleatLeft: '#E2D3B8',
-  paperPleatRight: '#D2BE9D',
-  paperEdge: '#B9A382',
+  paperCream: '#F7F1E5',
+  paperBright: '#FCF9F2',
+  paperRecessed: '#EFE6D5',
+  paperPleatLeft: '#E5D6BC',
+  paperPleatRight: '#D5C1A0',
+  paperEdge: '#C2AE8E',
   inkDeep: '#191715',
   inkMuted: '#4A3F35',
-  inkFaint: '#6B5B4B',
+  inkFaint: '#6E5E4E',
   vermilion: '#C83228',
   vermilionDark: '#8F1F18',
   vermilionSoft: '#FCECE9',

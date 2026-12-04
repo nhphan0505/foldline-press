@@ -37,12 +37,13 @@ export function enumerateAllValidFolds(stripWord) {
 
       const topBase = sumWordWeight(slice.topWord);
       const tuckedValid = slice.tuckedWord.length >= 3 && isValidEnglishWord(slice.tuckedWord);
+      const seamMultiplier = tuckedValid ? (slice.tuckedWord.length >= 4 ? 4 : 3) : 1;
       const entry = {
         ...slice,
         topBase,
         tuckedValid,
-        seamMultiplier: tuckedValid ? 3 : 1,
-        baseScore: topBase * (tuckedValid ? 3 : 1),
+        seamMultiplier,
+        baseScore: topBase * seamMultiplier,
       };
 
       if (tuckedValid) {
@@ -75,14 +76,14 @@ export function listAlternativeStripWords(stripWord, excludeTopWord, limit = 6) 
   for (const ts of solved.twinSeams) {
     if (seen.has(ts.topWord)) continue;
     seen.add(ts.topWord);
-    picks.push({ word: ts.topWord, tucked: ts.tuckedWord, isTwinSeam: true, base: ts.topBase });
+    picks.push({ word: ts.topWord, tucked: ts.tuckedWord, isTwinSeam: true, mult: ts.seamMultiplier, base: ts.topBase });
     if (picks.length >= limit) return picks;
   }
 
   for (const st of solved.standardFolds) {
     if (seen.has(st.topWord)) continue;
     seen.add(st.topWord);
-    picks.push({ word: st.topWord, tucked: st.tuckedWord, isTwinSeam: false, base: st.topBase });
+    picks.push({ word: st.topWord, tucked: st.tuckedWord, isTwinSeam: false, mult: 1, base: st.topBase });
     if (picks.length >= limit) return picks;
   }
 

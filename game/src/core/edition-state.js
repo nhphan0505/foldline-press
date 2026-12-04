@@ -15,6 +15,8 @@ export function createInitialGameState(mode = EDITION_MODES.MORNING, runCounter 
 
   return {
     mode: spec.mode,
+    volumeIndex: spec.volumeIndex,
+    totalVolumes: spec.totalVolumes,
     editionLabel: spec.label,
     modeShortLabel: spec.shortLabel,
     runCounter,
@@ -23,8 +25,12 @@ export function createInitialGameState(mode = EDITION_MODES.MORNING, runCounter 
     roundIndex: 0,
     score: 0,
     twinStreak: 0,
+    maxTwinStreak: 0,
     maxStreakTier: 0,
     twinSeamsFound: 0,
+    waxSeals: 3,
+    maxWaxSeals: 3,
+    lastSlip: null,
     pinnedCrease: null,
     secondCrease: null,
     hoveredCrease: null,
@@ -130,11 +136,20 @@ export function commitCurrentFoldStamp(state) {
   if (!pair) return { ok: false, reason: 'need_two_creases' };
 
   const verdict = evaluateCreaseFold(strip.word, pair.leftCrease, pair.rightCrease);
-  if (!verdict.canStamp) return { ok: false, reason: verdict.status, verdict };
+  if (!verdict.canStamp) {
+    state.waxSeals = Math.max(0, state.waxSeals - 1);
+    state.lastSlip = {
+      word: verdict.topWord,
+      creases: `${pair.leftCrease}&${pair.rightCrease}`,
+      reason: verdict.shortSlip || 'Not in 6,026-word lexicon',
+    };
+    return { ok: false, reason: verdict.status, verdict };
+  }
 
   const scoring = computeStampScore(verdict, state.twinStreak);
   state.score += scoring.points;
   state.twinStreak = scoring.nextStreakCount;
+  if (state.twinStreak > state.maxTwinStreak) state.maxTwinStreak = state.twinStreak;
   if (scoring.streakTier > state.maxStreakTier) state.maxStreakTier = scoring.streakTier;
   if (verdict.isTwinSeam) {
     state.twinSeamsFound += 1;
